@@ -172,3 +172,66 @@ micro-service à l'autre.
 | Orders | Order Details |
 |---|---|
 | ![Orders](docs/images/app-orders.png) | ![Order Details](docs/images/order-details.png) |
+
+---
+
+## 5. Lancer le projet
+
+Prérequis : JDK 21, Node 22, Docker.
+
+```bash
+docker compose up -d                                   # Keycloak (8180)
+python keycloak/enable-service-account.py              # compte de service du client ecom-client
+./mvnw package -DskipTests                             # (Windows : mvnw.cmd)
+java -jar inventory-service/target/inventory-service-1.0.0.jar   # 8087
+java -jar order-service/target/order-service-1.0.0.jar           # 8088
+cd ecom-app-angular && npm install && npm start        # http://localhost:4200
+```
+
+Comptes : `user1` / `1234` (rôle `USER`) et `admin1` / `1234` (rôles `USER` et `ADMIN`).
+
+---
+
+## 6. Tests
+
+```bash
+./mvnw test                  # tests Java
+python scripts/test-e2e.py   # vérification de bout en bout (services lancés)
+```
+
+| Module | Test | Ce qui est vérifié |
+|---|---|---|
+| inventory-service | `JWTAuthConverterTest` | les rôles du realm deviennent des autorités |
+| inventory-service | `ProductRestControllerSecurityTest` | `401` sans jeton, `403` pour `USER` sur la liste, `200` sinon |
+| order-service | `OrdersRestControllersSecurityTest` | `401` sans jeton, `403` sans le rôle `USER`, commandes avec produits |
+| order-service | `FeignInterceptorTest` | le JWT de l'utilisateur est renvoyé dans l'en-tête `Authorization` |
+
+![Tests Java](docs/images/test-java.png)
+
+![Vérification de bout en bout](docs/images/test-e2e.png)
+
+---
+
+## Organisation du dépôt
+
+```
+.
+├── docker-compose.yml          # Keycloak
+├── keycloak/                   # realm importé, activation du compte de service, test des grants
+├── inventory-service/          # produits, sécurité par rôle
+├── order-service/              # commandes, OpenFeign, propagation du JWT
+├── ecom-app-angular/           # frontend Angular + keycloak-angular
+├── scripts/test-e2e.py         # vérification de bout en bout
+└── docs/                       # captures et résultats
+```
+
+## Différences avec le dépôt de référence
+
+Le déroulé suit le TP de Hafssa Miftah Idrissi. Choix propres à cette version :
+
+- **Spring Boot 3.4.4** et Java 21 (le dépôt de référence utilise Spring Boot 4) ;
+- **Keycloak 26.0.7** (le dépôt de référence utilise la version 19.0.3) et le realm est **importé** depuis un
+  fichier JSON plutôt que créé à la main dans la console ;
+- Keycloak est publié sur le port **8180** ;
+- CORS limité à l'origine `http://localhost:4200` (et non `*`) ;
+- tests automatisés de la sécurité (`spring-security-test`) et script de vérification de bout en bout.
