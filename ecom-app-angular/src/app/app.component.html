@@ -5,8 +5,23 @@
       <li class="nav-item">
         <a class="nav-link" routerLink="/customers">Customers</a>
       </li>
-      <li class="nav-item">
+      <li class="nav-item" *ngIf="keycloakService.getUserRoles().includes('ADMIN')">
         <a class="nav-link" routerLink="/products">Products</a>
+      </li>
+    </ul>
+    <ul class="navbar-nav mb-2 mb-lg-0">
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown"
+           aria-expanded="false">
+          <span *ngIf="username; else login_template">{{ username }}</span>
+          <ng-template #login_template>
+            <button class="btn btn-success" (click)="handleLogin()">Login</button>
+          </ng-template>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+          <li><a class="dropdown-item" role="button" (click)="handleLogin()">Login</a></li>
+          <li><a class="dropdown-item" role="button" (click)="handleLogout()">Logout</a></li>
+        </ul>
       </li>
     </ul>
   </div>
