@@ -1,0 +1,19 @@
+# Keycloak en mode développement, avec conservation de la configuration dans un volume.
+# Console d'administration : http://localhost:8080  (admin / admin)
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      JAVA_OPTS_KC_HEAP: "-Xms64m -Xmx384m"
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/bdcc-realm.json:/opt/keycloak/data/import/bdcc-realm.json:ro
+
+volumes:
+  keycloak_data:
