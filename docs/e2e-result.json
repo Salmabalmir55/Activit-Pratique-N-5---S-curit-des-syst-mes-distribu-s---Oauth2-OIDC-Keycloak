@@ -1,0 +1,58 @@
+[
+  {
+    "utilisateur": "anonyme",
+    "url": "http://localhost:8087/api/products",
+    "attendu": 401,
+    "obtenu": 401,
+    "ok": true,
+    "signification": "sans jeton : refusé"
+  },
+  {
+    "utilisateur": "anonyme",
+    "url": "http://localhost:8088/api/orders",
+    "attendu": 401,
+    "obtenu": 401,
+    "ok": true,
+    "signification": "sans jeton : refusé"
+  },
+  {
+    "utilisateur": "user1",
+    "url": "http://localhost:8087/api/products",
+    "attendu": 403,
+    "obtenu": 403,
+    "ok": true,
+    "signification": "USER ne peut pas lister les produits (ADMIN requis)"
+  },
+  {
+    "utilisateur": "user1",
+    "url": "http://localhost:8087/api/products/P01",
+    "attendu": 200,
+    "obtenu": 200,
+    "ok": true,
+    "signification": "USER peut consulter un produit"
+  },
+  {
+    "utilisateur": "user1",
+    "url": "http://localhost:8088/api/orders",
+    "attendu": 200,
+    "obtenu": 200,
+    "ok": true,
+    "signification": "USER liste les commandes (Order appelle Inventory avec le même JWT)"
+  },
+  {
+    "utilisateur": "admin1",
+    "url": "http://localhost:8087/api/products",
+    "attendu": 200,
+    "obtenu": 200,
+    "ok": true,
+    "signification": "ADMIN liste les produits"
+  },
+  {
+    "utilisateur": "admin1",
+    "url": "http://localhost:8088/api/orders",
+    "attendu": 200,
+    "obtenu": 200,
+    "ok": true,
+    "signification": "ADMIN (qui a aussi USER) liste les commandes"
+  }
+]
