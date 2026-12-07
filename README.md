@@ -108,3 +108,67 @@ Sans jeton, l'accès est refusé (`401`) ; avec un jeton émis par Keycloak, il 
   - `GET /api/products` : `hasAuthority('ADMIN')` ;
   - `GET /api/products/{id}` : `hasAuthority('USER')` ;
 - `GET /api/auth` renvoie l'authentification courante (utile pour vérifier un jeton).
+
+---
+
+## 3. Création du frontend Angular
+
+- création de l'application `ecom-app-angular` (Angular 19, routage, `NgModule`) ;
+- installation de Bootstrap et Bootstrap Icons ;
+- composants `products` et `customers`, puis réglage du routage ;
+- le problème de CORS est résolu côté Inventory (voir ci-dessus).
+
+### Sécurité du frontend
+
+- installation de `keycloak-angular` et `keycloak-js` ;
+- `app.module.ts` : fonction `initializeKeycloak` appelée par `APP_INITIALIZER` (realm `bdcc-realm`, client
+  `ecom-client-ang`, `onLoad: 'check-sso'`). L'intercepteur de `keycloak-angular` ajoute l'en-tête
+  `Authorization: Bearer <jwt>` aux requêtes HTTP ;
+- `public/assets/silent-check-sso.html` : gère les redirections silencieuses entre Keycloak et le frontend ;
+- `AuthGuard` (`KeycloakAuthGuard`) : connexion obligatoire et **rôles exigés par route** (`data: {roles: [...]}`) :
+  `products` → `ADMIN`, `customers`, `orders` et `order-details` → `USER` ;
+- barre de navigation avec **Login / Logout** et nom de l'utilisateur connecté ; le lien *Products* n'est affiché
+  qu'aux administrateurs.
+
+| Page de connexion Keycloak | `user1` : Customers | `admin1` : Products |
+|---|---|---|
+| ![Connexion](docs/images/login.png) | ![user1](docs/images/app-user1-customers.png) | ![admin1](docs/images/app-admin1-products.png) |
+
+`user1` n'a pas le rôle `ADMIN` : la route `/products` le renvoie vers l'accueil, et même un appel direct à
+l'API serait refusé par le back-end (`403`).
+
+---
+
+## 4. Création du micro-service Order Service
+
+Dépendances : web, JPA, H2, Lombok, serveur de ressources OAuth2, **OpenFeign**, client Config et client Eureka
+(ces deux derniers sont désactivés : `spring.cloud.config.enabled=false`, `spring.cloud.discovery.enabled=false`).
+
+- `entities` : `Order` (table `ORDERS`, `OrderState` : `PENDING`, `CONFIRMED`, `CANCELED`, `EXECUTED`) et
+  `ProductItem` (avec un champ `@Transient Product product`) ;
+- `repository` : `OrderRepository` et `ProductItemRepository` ;
+- `model` : `Product`, la représentation d'un produit de l'inventaire ;
+- `restclients` : `InventoryRestClient`, **client OpenFeign** du micro-service Inventory ;
+- `web` : `OrdersRestControllers` (`GET /api/orders` et `GET /api/orders/{id}`), qui enrichit chaque ligne de
+  commande avec le produit lu dans Inventory ;
+- données de test : 5 commandes de 3 lignes chacune, dans la base H2 `orders-db` (port **8088**) ;
+- sécurité : mêmes classes que pour Inventory (`SecurityConfig`, `JWTAuthConverter`, CORS) et
+  `@PreAuthorize("hasAuthority('USER')")`.
+
+![Console H2 des commandes](docs/images/h2-orders.png)
+
+### Propagation du JWT avec OpenFeign
+
+Le frontend envoie son JWT au micro-service Order. Order appelle ensuite Inventory pour lire les produits : sans le
+jeton, Inventory répondrait `401`. Le `FeignInterceptor` lit le JWT de l'utilisateur dans le `SecurityContext` et
+l'ajoute à chaque appel Feign (`Authorization: Bearer ...`) : **l'identité de l'utilisateur est propagée** d'un
+micro-service à l'autre.
+
+### Frontend : commandes et détail d'une commande
+
+- composant `orders` : tableau des commandes (id, date, état, nombre de produits) ;
+- composant `order-details` : lignes de la commande (produit, prix, quantité, montant) et total.
+
+| Orders | Order Details |
+|---|---|
+| ![Orders](docs/images/app-orders.png) | ![Order Details](docs/images/order-details.png) |
