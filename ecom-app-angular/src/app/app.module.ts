@@ -7,6 +7,8 @@ import {AppRoutingModule} from './app-routing.module';
 import {AppComponent} from './app.component';
 import {ProductsComponent} from './ui/products/products.component';
 import {CustomersComponent} from './ui/customers/customers.component';
+import {OrdersComponent} from './ui/orders/orders.component';
+import {OrderDetailsComponent} from './ui/order-details/order-details.component';
 
 /** Initialise l'adaptateur Keycloak avant le démarrage de l'application. */
 function initializeKeycloak(keycloak: KeycloakService) {
@@ -28,7 +30,9 @@ function initializeKeycloak(keycloak: KeycloakService) {
   declarations: [
     AppComponent,
     ProductsComponent,
-    CustomersComponent
+    CustomersComponent,
+    OrdersComponent,
+    OrderDetailsComponent
   ],
   imports: [
     BrowserModule,
