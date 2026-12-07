@@ -77,3 +77,34 @@ curl -X POST http://localhost:8180/realms/bdcc-realm/protocol/openid-connect/tok
 ```
 
 ![Grants Keycloak](docs/images/test-grants.png)
+
+---
+
+## 2. Création du micro-service Inventory Service
+
+- `entities` : l'entité `Product` (`id`, `name`, `price`, `quantity`) ;
+- `repository` : l'interface `ProductRepository` (Spring Data JPA) ;
+- `web` : `ProductRestController`, avec une méthode qui retourne la liste des produits et une autre qui retourne un
+  produit par son identifiant ;
+- données de test : trois produits (P01 Computer, P02 Printer, P03 Smartphone) insérés avec un `CommandLineRunner`
+  dans la base H2 `products-db` (port **8087**).
+
+### Configuration de la sécurité
+
+- dépendance `spring-boot-starter-oauth2-resource-server` ;
+- dans `application.properties` : l'`issuer-uri` du realm et l'adresse des clés publiques (`jwk-set-uri`) ;
+- classe `SecurityConfig` (`@Configuration`, `@EnableWebSecurity`) avec un `SecurityFilterChain` : sessions
+  `STATELESS`, CSRF désactivé, **toutes les requêtes authentifiées** sauf la console H2 ;
+- **CORS** : un bean `CorsConfigurationSource` qui autorise l'origine du frontend (`http://localhost:4200`) et qui
+  fonctionne aussi pour les routes protégées, à la place de `@CrossOrigin`.
+
+Sans jeton, l'accès est refusé (`401`) ; avec un jeton émis par Keycloak, il est autorisé.
+
+### Sécurité du back-end par rôle
+
+- `JWTAuthConverter` : convertit le JWT en authentification Spring Security. Les rôles du realm
+  (`realm_access.roles`) deviennent des **autorités** ;
+- `@EnableMethodSecurity` dans `SecurityConfig` et `@PreAuthorize` dans le contrôleur :
+  - `GET /api/products` : `hasAuthority('ADMIN')` ;
+  - `GET /api/products/{id}` : `hasAuthority('USER')` ;
+- `GET /api/auth` renvoie l'authentification courante (utile pour vérifier un jeton).
